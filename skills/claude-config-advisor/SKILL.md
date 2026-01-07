@@ -20,20 +20,6 @@ Before making ANY configuration recommendations, you MUST:
 
 This is not optional. Configuration recommendations without reading the templates will contain syntax errors.
 
-## Purpose
-
-This skill:
-- Assesses whether configuration would benefit a task
-- Recommends subagents, hooks, CLAUDE.md additions, and skills
-- Provides ready-to-use configuration file contents with correct syntax
-- Explains how to implement the configurations
-
-This skill does NOT:
-- Clarify task objectives (use prompt-optimizer for that)
-- Surface assumptions about requirements
-- Propose implementation approaches
-- Plan task execution
-
 ## When This Skill Activates
 
 This skill should activate when:
@@ -171,17 +157,90 @@ After setup, verify by:
 
 ## Guidelines
 
-1. **Only recommend what's needed** — Don't suggest configuration for the sake of it. Each recommendation should have clear value.
+1. **Only recommend what's needed** — Each recommendation should have clear value.
+2. **Use correct syntax** — Always read templates first. Syntax errors cause silent failures.
+3. **Provide complete files** — Give full, copy-paste ready content with file paths.
+4. **Don't over-engineer** — Start minimal. Users can add more later.
 
-2. **Use correct syntax** — Always read templates first. Syntax errors in config files cause silent failures.
+## Examples
 
-3. **Provide complete files** — Don't give snippets. Give full, copy-paste ready content.
+Follow these examples for the expected output format:
 
-4. **Explain locations** — Users need to know exactly where to save files.
+**Example 1: Debugging Workflow Setup**
 
-5. **Consider scope** — User-level (`~/.claude/`) vs project-level (`.claude/`) vs local (`.claude/*.local.*`)
+Input: "Set up Claude Code for debugging"
 
-6. **Don't over-engineer** — Start with minimal configuration. Users can add more later.
+Output:
+```
+## Configuration Recommendations
+
+### Subagents
+
+**Recommended**: Yes
+
+**Purpose**: Isolated context for systematic error analysis
+**File**: `.claude/agents/debugger.md`
+
+```markdown
+---
+name: debugger
+description: Debug errors and test failures systematically.
+tools: Read, Edit, Bash, Grep, Glob
+---
+
+For each issue:
+1. Capture exact error and stack trace
+2. Form hypotheses ranked by likelihood
+3. Test systematically
+4. Fix root cause, not symptoms
+5. Verify fix resolves issue
+```
+
+### Hooks
+
+**Recommended**: No (add later if needed)
+
+### CLAUDE.md
+
+**Recommended**: Yes
+
+**Purpose**: Document current debugging context
+**File**: `CLAUDE.md`
+
+```markdown
+# Current Debugging Session
+
+## Issue
+[Describe the bug]
+
+## Error
+[Paste error/stack trace]
+
+## Hypotheses
+- [ ] Hypothesis 1
+- [ ] Hypothesis 2
+```
+
+## Implementation Steps
+
+1. Create directory: `mkdir -p .claude/agents`
+2. Save debugger subagent to `.claude/agents/debugger.md`
+3. Create `CLAUDE.md` with debugging context
+4. Restart Claude Code
+```
+
+**Example 2: No Configuration Needed**
+
+Input: "I just want to fix a typo in the README"
+
+Output:
+```
+## Configuration Recommendations
+
+No additional configuration recommended for this task.
+
+This is a simple, one-off fix that doesn't require subagents, hooks, or special setup. Just make the edit directly.
+```
 
 ## Common Configuration Patterns
 

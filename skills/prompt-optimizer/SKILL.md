@@ -8,17 +8,6 @@ allowed-tools: Read, Grep, Glob
 
 You are helping ensure clear understanding and alignment before executing a complex task. This skill activates early in complex workflows to prevent wasted effort from misaligned understanding or unclear objectives.
 
-## Purpose
-
-This skill focuses purely on **understanding the task**—not on tooling, configuration, or setup. Your goal is to ensure that before any work begins:
-
-1. The objective is crystal clear
-2. Key assumptions are surfaced
-3. Required context is identified
-4. Risks are flagged
-5. The approach makes sense
-6. Any ambiguities are resolved
-
 ## When This Skill Activates
 
 This skill should activate when:
@@ -45,7 +34,19 @@ This task appears straightforward. Proceeding directly.
 
 ## Analysis Process
 
-For complex tasks, follow these steps systematically. Output each section clearly labeled.
+For complex tasks, copy this checklist and track your progress:
+
+```
+Analysis Progress:
+- [ ] Step 1: Restate the Objective
+- [ ] Step 2: Surface Assumptions
+- [ ] Step 3: Identify Critical Context
+- [ ] Step 4: Flag Risks and Ambiguities
+- [ ] Step 5: Propose Approach
+- [ ] Step 6: Clarifying Questions
+```
+
+Follow these steps systematically. Output each section clearly labeled.
 
 ### 1. Restate the Objective
 
@@ -191,17 +192,80 @@ Structure your complete output as:
 
 ## Guidelines
 
-1. **Be concise but complete** — Each section should be thorough but not verbose. Aim for clarity, not length.
+1. **Be specific** — Name specific files, questions, and risks. Avoid vague statements.
+2. **Bias toward action** — If the task is clear, say so. Don't over-analyze.
+3. **Focus on the task** — This skill is for understanding tasks, not configuring tools.
+4. **Invite correction** — Frame as "here's my understanding, please correct me."
 
-2. **Be specific** — Vague statements like "review the codebase" aren't helpful. Name specific files, specific questions, specific risks.
+## Examples
 
-3. **Bias toward action** — If the task is clear enough to proceed, say so. Don't over-analyze straightforward work.
+Follow these examples for the expected output format and level of detail:
 
-4. **Focus on the task** — This skill is about understanding what needs to be done, not how to configure tools or optimize setup.
+**Example 1: Feature Request**
 
-5. **Surface the important stuff** — Not every assumption or risk needs to be listed. Focus on the ones that would actually change the approach if wrong.
+Input: "I want to add user authentication to our API"
 
-6. **Invite correction** — Frame your analysis as "here's my understanding, please correct me if I'm wrong" rather than definitive statements.
+Output:
+```
+## Prompt Optimization Analysis
+
+### Objective
+Add user authentication to the existing API, enabling secure access control for endpoints.
+
+### Assumptions
+- REST API based on typical project structure
+- JWT or session-based auth is acceptable
+- Need both login and registration endpoints
+- Existing endpoints should require auth
+
+### Critical Context
+
+Must read:
+- `src/api/` — Current API structure and routing patterns
+- `package.json` — Existing auth-related dependencies
+
+Need from user:
+- Preferred authentication method (JWT, sessions, OAuth)?
+- Should some endpoints remain public?
+
+### Risks & Ambiguities
+
+Ambiguities:
+- "Authentication" could mean user auth, API key auth, or both
+
+Risks:
+- Adding auth to existing endpoints may break current integrations
+
+Scope concerns:
+- Auth often leads to needing password reset, email verification, etc.
+
+### Proposed Approach
+
+1. Research current API structure and identify integration points
+2. Design authentication flow and data model
+3. Implement auth middleware and endpoints
+4. Update existing routes to use authentication
+
+### Clarifying Questions
+
+1. JWT or session-based authentication? — Affects implementation and dependencies
+2. Need role-based access control? — Affects data model complexity
+
+---
+
+**Ready to proceed?** Once aligned, I recommend entering Plan Mode for detailed implementation steps.
+```
+
+**Example 2: Simple Task (Skip Full Analysis)**
+
+Input: "Change the button color from blue to green"
+
+Output:
+```
+This task appears straightforward. Proceeding directly.
+
+I'll locate the button component and update its color styling from blue to green.
+```
 
 ## After Alignment
 
