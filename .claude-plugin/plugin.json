@@ -1,0 +1,26 @@
+{
+  "name": "workflow-optimizer",
+  "description": "Two complementary skills for optimizing Claude Code workflows: (1) prompt-optimizer for clarifying objectives and ensuring alignment before task execution, and (2) claude-config-advisor for recommending optimal Claude Code configuration (subagents, hooks, CLAUDE.md, skills).",
+  "version": "2.0.0",
+  "author": {
+    "name": "Claude Code Workflow Optimization"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "license": "MIT",
+  "keywords": [
+    "optimization",
+    "planning",
+    "workflow",
+    "configuration",
+    "subagents",
+    "hooks",
+    "productivity",
+    "prompt-engineering"
+  ],
+  "claude-code": {
+    "minVersion": "1.0.30"
+  }
+}
