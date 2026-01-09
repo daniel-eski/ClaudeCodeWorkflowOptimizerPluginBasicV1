@@ -1,196 +1,260 @@
 # Design Philosophy & Key Insights
 
-This document captures the reasoning behind design decisions and insights discovered during development. It's intended for understanding the "why" behind this plugin.
+This document captures the reasoning behind design decisions and the evolution of this plugin.
 
 ---
 
-## The Original Problem
+## The Core Insight
 
-When using Claude Code for complex tasks, two problems frequently occur:
+**You can't design optimal tooling until you deeply understand the problem.**
 
-1. **Misalignment** — Claude starts working before fully understanding the objective, leading to wasted effort and rework
+The original approach to Claude Code configuration was backwards:
+1. Learn Claude Code features
+2. Configure tools
+3. Start working
 
-2. **Suboptimal configuration** — Claude uses default settings rather than configuring itself optimally for the task (custom subagents, hooks, CLAUDE.md context)
+The problem: Configuration designed in a vacuum doesn't fit real needs. You end up reconfiguring mid-task when you discover what you actually need.
 
-The initial approach was a single skill that would handle both: clarify the task AND recommend configuration.
+**The better approach:**
+1. Understand the task deeply (prompt-optimizer)
+2. Establish persistent context (planning-with-files)
+3. Design tooling based on that understanding (agent-architect)
 
----
-
-## Key Insight #1: Separation of Concerns
-
-**The realization**: Prompt optimization and configuration optimization are fundamentally different concerns that occur at different frequencies.
-
-| Concern | Frequency | Platform Dependency |
-|---------|-----------|---------------------|
-| Understanding the task | Every complex task | None (platform-agnostic) |
-| Configuring Claude Code | New projects, workflow setup | Claude Code specific |
-
-**Implication**: Combining them creates a skill that:
-- Is heavier than needed for most tasks
-- Conflates platform-agnostic logic with platform-specific logic
-- Can't be reused in other LLM contexts
-
-**Solution**: Two separate skills that can be used independently or chained together.
+Agent architecture becomes the **culmination** of understanding, not the starting point.
 
 ---
 
-## Key Insight #2: The Knowledge Gap
+## Key Insight #1: Workflow Over Reference
 
-**The discovery**: Claude's system prompt tells it how to USE tools, not how to CONFIGURE Claude Code.
+### The Problem with Reference Tools
 
-### What Claude Knows (from system prompt)
-- Tool definitions (Read, Write, Bash, Task, etc.)
-- How to call tools with correct parameters
-- Behavioral guidelines
+The original `claude-config-advisor` was essentially a pointer to documentation:
+> "Before recommending anything, read CONFIG-TEMPLATES.md"
 
-### What Claude Doesn't Know
-- YAML frontmatter syntax for skills/subagents
-- Hook JSON schema and valid event types
-- Valid field names and values for configuration
-- Best practices and design patterns
-- The detailed "how and why" from documentation
+This makes the skill a redirect, not an intelligent advisor. It provides syntax but not decisions.
 
-### Evidence
-When asked to recall specific configuration details without reading documentation:
-- Claude knew `name`, `description`, `tools` for subagents
-- Claude didn't know `permissionMode`, `skills` fields, or valid values
-- Claude didn't know all hook event types or decision control schema
+### What Valuable Skills Actually Do
 
-### Implication
-If Claude "knew" its capabilities fully, it would proactively optimize. It doesn't because:
-1. Configuration knowledge isn't in the system prompt
-2. There's no feedback loop from past sessions
-3. The LLM instance is different from the overall agent system
+According to skill design best practices:
+- Valuable skills provide **decision trees** that route to the right workflow
+- They **change behavior**, not just provide information
+- They **encode knowledge into actionable patterns**
 
-### Solution
-Bundle configuration knowledge INTO skills:
-- Explicit "read templates before recommending" instruction
-- Complete templates with validated syntax
-- Quick reference for essential patterns
+### Our Solution
+
+Three skills that form a **workflow**, not just a reference:
+- `prompt-optimizer` → Decision: Is this task understood?
+- `planning-with-files` → Decision: Is context established?
+- `agent-architect` → Decision: What architecture fits this specific context?
+
+Each skill makes decisions, not just provides information.
 
 ---
 
-## Key Insight #3: Chaining, Not Merging
+## Key Insight #2: Context Engineering Principles
 
-**The realization**: Skills should chain naturally, not be merged into monolithic tools.
+### The Manus Methodology
 
-**Anti-pattern** (what we initially built):
-```
-User prompt → Combined skill (does everything)
-```
+The `planning-with-files` skill is based on context engineering principles from Manus (acquired by Meta for $2B):
 
-**Better pattern** (what we refactored to):
+**Core formula:**
 ```
-User prompt → prompt-optimizer (understand task)
-           → [optional] claude-config-advisor (if setup needed)
-           → Plan Mode (if detailed planning needed)
-           → Execution
+Context Window = RAM (volatile, limited)
+Filesystem = Disk (persistent, unlimited)
 ```
 
-Benefits:
-- Each skill stays focused and lightweight
-- User has control over which steps to take
-- Skills can be used independently
-- Easier to maintain and test
+After ~50 tool calls, original goals can be forgotten ("lost in the middle" effect). File-based planning solves this.
+
+### Key Rules We Adopted
+- **2-Action Rule:** Save findings every 2 operations
+- **Read Before Decide:** Re-read planning files before major decisions
+- **Keep the Wrong Stuff In:** Failed actions help the model update beliefs
+- **Filesystem as Memory:** Critical information persisted to disk
+
+### Why This Matters for Claude Code
+
+Claude Code sessions can involve many tool calls. Without persistent context:
+- Goals drift
+- Decisions become inconsistent
+- Previous discoveries are forgotten
+
+Planning files create a "working memory" that survives context window limitations.
+
+---
+
+## Key Insight #3: Loose Coupling
+
+### The Anti-Pattern
+
+A single monolithic skill that does everything:
+```
+User → Master Skill (analyzes, plans, configures, executes)
+```
+
+Problems:
+- Heavy for simple tasks
+- Can't use parts independently
+- Hard to maintain
+- Conflates different concerns
+
+### Our Pattern
+
+Loosely coupled skills that chain naturally:
+```
+User → prompt-optimizer (understand)
+     → planning-with-files (establish context)
+     → agent-architect (design tooling)
+     → Execute
+```
+
+Each skill:
+- Works independently
+- Has a single responsibility
+- Chains naturally with others
+- Can be skipped if not needed
+
+### How Loose Coupling Works
+
+```
+prompt-optimizer outputs:
+"For complex work, consider using planning-with-files
+to establish persistent context."
+
+planning-with-files outputs:
+"Planning files created. agent-architect can design
+architecture based on this context."
+
+agent-architect inputs:
+IF task_plan.md exists:
+  "I see planning files. Designing architecture
+   optimized for these phases..."
+ELSE:
+  Works standalone with generic recommendations
+```
 
 ---
 
 ## Key Insight #4: Progressive Disclosure
 
-**The realization**: Not all information should be in SKILL.md.
+### The Context Problem
 
 Skills share Claude's context window with:
 - Conversation history
 - Other skills
 - User requests
 
-**Solution**: Put essential information in SKILL.md, detailed reference material in separate files that Claude reads only when needed.
+Loading everything wastes context budget.
 
-For `claude-config-advisor`:
-- SKILL.md: Core logic and process
-- CONFIG-TEMPLATES.md: Complete templates (loaded when recommending)
-- QUICK-REFERENCE.md: Essential syntax (loaded when needed)
+### Our Solution
+
+**Essential information in SKILL.md** (loaded when skill activates)
+**Detailed reference in supporting files** (loaded only when needed)
+
+```
+agent-architect/
+├── SKILL.md           # Essential: decision logic, when to use what
+├── references/        # Detailed: loaded when recommending specific features
+│   ├── SKILLS.md
+│   ├── SUBAGENTS.md
+│   └── ...
+└── templates/         # Ready-to-use: loaded when generating config
+```
+
+Files don't consume tokens until accessed.
 
 ---
 
 ## Design Decisions
 
-### Why two skills instead of one?
+### Why three skills instead of one?
 
-1. **Different frequencies** — Prompt optimization is needed for every complex task; configuration optimization is occasional
-2. **Different dependencies** — Prompt optimization is platform-agnostic; configuration is Claude Code specific
-3. **Cleaner separation** — Each skill can be tested, maintained, and reasoned about independently
-4. **User control** — User decides whether to get configuration advice
+| Reason | Explanation |
+|--------|-------------|
+| Different frequencies | Prompt optimization: every complex task. Planning: extended work. Architecture: project setup. |
+| Different dependencies | prompt-optimizer is platform-agnostic. agent-architect is Claude Code specific. |
+| User control | User decides which steps to take. |
+| Maintainability | Each skill can be updated independently. |
 
-### Why explicit "read templates" instruction?
+### Why fork planning-with-files?
 
-Claude may skip reading supporting files if not explicitly instructed. The knowledge gap means Claude might hallucinate syntax if relying on memory. Explicit instruction ensures templates are consulted.
+The Manus context engineering principles are valuable and battle-tested ($2B acquisition). Forking rather than referencing allows:
+- Integration with our workflow narrative
+- Adaptation for Claude Code context
+- Bundled templates
 
-### Why include syntax in QUICK-REFERENCE.md?
+### Why rename config-advisor to agent-architect?
 
-Even with templates, Claude benefits from having essential syntax patterns readily available without reading the full CONFIG-TEMPLATES.md file. This enables faster, lighter recommendations when full templates aren't needed.
+"Config advisor" implies syntax reference.
+"Agent architect" implies designing systems.
 
-### Why mention config-advisor in prompt-optimizer?
+The skill doesn't just advise on configuration—it architects agent systems based on context.
 
-To enable natural chaining. prompt-optimizer can identify when configuration might help and mention it, without actually providing configuration (which would violate separation of concerns).
+### Why detect planning files in agent-architect?
 
----
+When context is established (task_plan.md exists), architecture can be **specifically optimized** for:
+- The task's phases
+- Discovered requirements
+- Made decisions
 
-## What We Learned About LLM Agent Optimization
-
-1. **LLMs don't self-optimize** without explicit knowledge and instructions
-2. **Configuration knowledge must be bundled** — it's not in the system prompt
-3. **Separation of concerns applies to skills** — just like code
-4. **Chaining > Merging** — let skills compose rather than combine
-5. **Progressive disclosure saves context** — load details only when needed
-6. **Explicit instructions beat implicit expectations** — tell Claude to read files
-
----
-
-## Potential Extensions
-
-### For prompt-optimizer
-- Domain-specific variants (security review, data science, etc.)
-- Integration with external requirements documents
-- Learning from past session patterns
-
-### For claude-config-advisor
-- Company-specific template libraries
-- Automatic detection of project type for recommendations
-- Integration with existing project configuration
-
-### For the workflow
-- A "meta-orchestrator" that decides which skills to invoke
-- Session templates for common workflow types
-- Persistent learning across sessions
+Without planning files, the architect still works but recommendations are generic.
 
 ---
 
-## Questions This Raises
+## Evolution of the Plugin
 
-1. **How much should Claude Code know about itself?**
-   - More built-in knowledge would reduce need for bundled documentation
-   - But keeps configuration flexible and user-controlled
+### Version 1.0 (Original)
+Single `prompt-optimizer` skill that did everything:
+- Clarified objectives
+- Recommended subagents
+- Suggested hooks
+- Proposed CLAUDE.md additions
 
-2. **Should configuration be dynamic or static?**
-   - We chose static (files) because mid-session changes often require restart
-   - Dynamic configuration could enable more adaptive behavior
+**Problem:** Conflated task understanding with tool configuration.
 
-3. **What's the right level of automation?**
-   - Current design requires user to invoke config-advisor explicitly
-   - More automation could be helpful but reduces user control
+### Version 2.0 (Separation)
+Two skills: `prompt-optimizer` and `claude-config-advisor`
+
+**Problem:** Config advisor was just a reference tool, not an intelligent architect.
+
+### Version 3.0 (Current)
+Three skills forming a workflow:
+1. `prompt-optimizer` — Task understanding
+2. `planning-with-files` — Context establishment
+3. `agent-architect` — Architecture design
+
+**Key improvement:** Configuration comes AFTER understanding, informed by established context.
 
 ---
 
-## References
+## Principles for Future Development
 
-This plugin was developed through iterative dialogue exploring:
-- Claude Code's actual capabilities vs. perceived capabilities
-- The epistemology of LLM self-knowledge
-- Optimal workflow design for complex tasks
+1. **Workflow over reference** — Skills should make decisions, not just provide information
+2. **Loose coupling** — Skills should work independently but chain naturally
+3. **Progressive disclosure** — Essential in main file, details in supporting files
+4. **Context-informed design** — Architecture should be built for specific, understood tasks
+5. **Filesystem as memory** — Persist critical information to survive context limitations
 
-Key documentation consulted:
-- Claude Code skills documentation
-- Claude Code subagents documentation
-- Claude Code hooks documentation
-- Claude Code settings reference
+---
+
+## Open Questions
+
+1. **How automated should the workflow be?**
+   - Currently: User invokes each skill explicitly
+   - Alternative: Skills auto-chain based on task complexity
+
+2. **Should agent-architect create planning files?**
+   - Currently: Suggests using planning-with-files if files don't exist
+   - Alternative: Create basic planning structure itself
+
+3. **How opinionated should templates be?**
+   - More opinionated = faster to use, less flexible
+   - Less opinionated = more customization needed
+
+---
+
+## Sources & Inspiration
+
+- Manus context engineering principles
+- Claude Code official documentation
+- Skill design best practices research
+- Community feedback and real-world usage

@@ -1,291 +1,242 @@
 # Workflow Optimizer Plugin
 
-A Claude Code plugin with two complementary skills for optimizing workflows:
+A Claude Code plugin providing a complete workflow system for tackling complex projects. Three loosely-coupled skills that work independently or chain together:
 
-1. **prompt-optimizer** — Clarifies objectives and ensures alignment before task execution
-2. **claude-config-advisor** — Recommends optimal Claude Code configuration for tasks and projects
-
-These skills address different concerns and can be used independently or together.
+1. **prompt-optimizer** — Clarify objectives and ensure alignment
+2. **planning-with-files** — Establish persistent context for extended work
+3. **agent-architect** — Design optimal agent architecture based on context
 
 ---
 
-## Why Two Separate Skills?
+## The Workflow
 
-| Concern | Skill | When Needed |
-|---------|-------|-------------|
-| Understanding the task | `prompt-optimizer` | Every complex task |
-| Configuring Claude Code | `claude-config-advisor` | New projects, workflow setup |
+For complex projects, use the skills in sequence:
 
-**prompt-optimizer** is platform-agnostic—it's about understanding what you want to accomplish. It would be useful in any LLM context.
+```
+┌─────────────────────────────────────────────┐
+│  1. PROMPT OPTIMIZER                        │
+│     Clarify objectives                      │
+│     Surface assumptions                     │
+│     Align on what we're building            │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  2. PLANNING WITH FILES                     │
+│     Create task_plan.md                     │
+│     Establish findings.md, progress.md      │
+│     Persistent "working memory on disk"     │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+┌─────────────────────────────────────────────┐
+│  3. AGENT ARCHITECT                         │
+│     Design CLAUDE.md based on context       │
+│     Create task-specific subagents          │
+│     Set up automation hooks                 │
+│     Architecture INFORMED by the plan       │
+└─────────────────────────────────────────────┘
+                    │
+                    ▼
+              [Execute Work]
+```
 
-**claude-config-advisor** is platform-specific—it's about configuring Claude Code's features (subagents, hooks, skills, CLAUDE.md). It bundles configuration knowledge that Claude doesn't have natively.
+Each skill works independently. Use what you need.
 
-Keeping them separate means:
-- You can optimize prompts without getting configuration advice
-- You can get configuration advice without re-explaining your task
-- Each skill stays focused and lightweight
+---
+
+## Why This Workflow?
+
+**The insight:** You can't design optimal tooling until you deeply understand the problem.
+
+Traditional approach:
+> "Set up Claude Code" → Start working → Realize setup doesn't fit → Reconfigure
+
+This workflow:
+> Understand the task → Establish context → THEN design tooling → Execute with optimal setup
+
+The agent architecture becomes the **culmination** of understanding, not the starting point.
 
 ---
 
 ## Skill 1: prompt-optimizer
 
 ### Purpose
-
-Ensures clear understanding and alignment before executing complex tasks by:
-- Restating objectives clearly
-- Surfacing assumptions that could cause misalignment
-- Identifying critical context (files, information) needed
-- Flagging risks and ambiguities
-- Proposing a high-level approach
-- Asking clarifying questions
+Clarify objectives and ensure alignment before executing complex tasks.
 
 ### When It Activates
-
-- Complex multi-step tasks
-- Unfamiliar domains or codebases
-- User says "help me plan", "complex task", "I want to build"
+- Multi-step or complex tasks
+- Unfamiliar codebases or domains
+- User says "help me plan", "I want to build"
 - Ambiguous requirements
 
+### What It Does
+- Restates objectives clearly
+- Surfaces assumptions
+- Identifies critical context (files to read)
+- Flags risks and ambiguities
+- Proposes high-level approach
+- Asks clarifying questions
+
 ### Usage
-
-**Automatic**: Describe a complex task and the skill activates based on context.
-
-**Explicit**: Use the command:
+Automatic activation based on task complexity, or explicit:
 ```
-/workflow-optimizer:optimize Add user authentication with OAuth2 support
+/workflow-optimizer:optimize Build a real-time notification system
 ```
 
-### Example Output
-
+### Output
 ```
 ## Prompt Optimization Analysis
 
 ### Objective
-Add OAuth2 authentication to allow users to log in via Google and GitHub,
-replacing the current email/password system.
+[Clear restatement of what you're building]
 
 ### Assumptions
-- Assuming we want to keep email/password as a fallback option
-- Assuming user data migration is not required (new users only)
-- Assuming we have access to create OAuth apps on Google/GitHub
+[List of assumptions that could affect approach]
 
 ### Critical Context
-
-Must read:
-- `src/auth/` — Current authentication implementation
-- `prisma/schema.prisma` — User model structure
-
-Should check:
-- `src/middleware/` — How authentication is enforced
-- `.env.example` — Current auth-related environment variables
-
-Need from user:
-- Should email/password remain as a fallback?
-- Any specific OAuth scopes required beyond basic profile?
+[Files and information needed]
 
 ### Risks & Ambiguities
-
-Ambiguities:
-- "Replace" could mean deprecate or completely remove email/password
-
-Risks:
-- OAuth callback URLs need to match deployment environment
-- Session management may need restructuring
+[What could go wrong]
 
 ### Proposed Approach
-
-1. Research current auth implementation and user model
-2. Design OAuth integration architecture
-3. Implement OAuth providers (Google, GitHub)
-4. Update user model and middleware
-5. Add tests and update documentation
+[High-level phases]
 
 ### Clarifying Questions
-
-1. Should email/password login remain available? — Affects migration complexity
-2. Do we need to link OAuth accounts to existing email accounts? — Affects user model
-
----
-
-**Ready to proceed?** Once aligned, I recommend entering Plan Mode for detailed planning.
+[Questions if any]
 ```
 
-### What It Does NOT Do
-
-- Recommend subagents, hooks, or skills
-- Suggest CLAUDE.md additions
-- Provide Claude Code configuration
-- Configure tools or setup
-
 ---
 
-## Skill 2: claude-config-advisor
+## Skill 2: planning-with-files
 
 ### Purpose
+Establish persistent context management for extended work using markdown files as "working memory on disk."
 
-Recommends optimal Claude Code configuration by:
-- Assessing whether configuration would benefit the task
-- Recommending subagents with correct syntax
-- Recommending hooks with correct JSON structure
-- Suggesting CLAUDE.md additions
-- Providing ready-to-use file contents
+### Core Concept
+```
+Context Window = RAM (volatile, limited)
+Filesystem = Disk (persistent, unlimited)
+```
 
-### The Knowledge Gap Problem
+After ~50 tool calls, original goals can be forgotten. File-based planning solves this.
 
-Claude's system prompt tells it how to *use* tools (Read, Write, Bash, etc.), but NOT how to *configure* Claude Code (skills, subagents, hooks). Without this skill, Claude will:
-- Use default configurations rather than optimal ones
-- Make syntax errors when writing config files
-- Miss features it doesn't know exist
+### The Three Files
+1. **task_plan.md** — Phases, decisions, status
+2. **findings.md** — Research and discoveries
+3. **progress.md** — Session logs, file changes
 
-This skill bundles configuration knowledge and templates with correct syntax.
+### Key Rules
+- **2-Action Rule:** After every 2 search/view operations, save findings to files
+- **Read Before Decide:** Re-read task_plan.md before major decisions
+- **3-Strike Error Protocol:** Log failures, try alternatives, escalate if stuck
 
-### When It Activates
-
-- Starting a new project
-- Setting up a specific workflow (debugging, reviewing, testing)
-- User asks for "setup help", "configure Claude", "optimize workflow"
-- After prompt-optimizer suggests configuration might help
+### When to Use
+- Multi-step tasks (3+ steps)
+- Research projects
+- Feature development
+- Complex debugging
+- Any extended work with many tool calls
 
 ### Usage
-
-**Explicit**: Use the command:
 ```
-/workflow-optimizer:config-advisor debugging workflow
+/workflow-optimizer:plan-files Set up planning for API authentication feature
 ```
 
-Or ask directly:
-```
-Help me set up Claude Code for a debugging workflow
-```
-
-### Example Output
-
-```
-## Configuration Recommendations
-
-### Subagents
-
-**Recommended**: Yes
-
-**Purpose**: Isolated debugging context for error analysis
-
-**File**: `.claude/agents/debugger.md`
-
-```markdown
----
-name: debugger
-description: Debug errors and test failures. Use proactively when encountering issues.
-tools: Read, Edit, Bash, Grep, Glob
-model: inherit
----
-
-You are a debugging specialist. Analyze errors systematically:
-1. Capture exact error and stack trace
-2. Form hypotheses ranked by likelihood
-3. Test each hypothesis
-4. Implement minimal fix for root cause
-5. Verify fix works
-```
+### Based On
+Manus context engineering principles. See `skills/planning-with-files/reference.md` for the complete methodology.
 
 ---
 
-### Hooks
+## Skill 3: agent-architect
 
-**Recommended**: Yes
+### Purpose
+Design optimal Claude Code agent architecture based on your established context.
 
-**Purpose**: Auto-run tests after code changes
+### What It Designs
+- **CLAUDE.md** — Project memory tailored to your task
+- **Subagents** — Specialized agents for different phases
+- **Hooks** — Automation triggered by events
+- **Skills** — Reusable capabilities
+- **Settings** — Permissions and sandbox
+- **MCP Servers** — External tool integrations
 
-**Add to**: `.claude/settings.json`
+### Enhanced with Planning Files
+When `task_plan.md` exists, the architect reads it to design architecture specifically optimized for your task phases.
 
-```json
-{
-  "hooks": {
-    "PostToolUse": [{
-      "matcher": "Edit|Write",
-      "hooks": [{
-        "type": "command",
-        "command": "npm test 2>/dev/null || true",
-        "timeout": 60
-      }]
-    }]
-  }
-}
+Without planning files, it still works but recommendations are more generic.
+
+### Usage
 ```
+/workflow-optimizer:architect Design agents for debugging workflow
+```
+
+### Output
+Complete, ready-to-use configuration files:
+- CLAUDE.md content
+- Subagent markdown files
+- settings.json hooks
+- Implementation steps
+
+### Reference Documentation
+Comprehensive syntax for all Claude Code features in `skills/agent-architect/references/`:
+- SKILLS.md, SUBAGENTS.md, HOOKS.md
+- MEMORY.md, SETTINGS.md, MCP.md
 
 ---
 
-### Implementation Steps
+## Loose Coupling
 
-1. Create directory: `mkdir -p .claude/agents`
-2. Save debugger subagent: copy content above to `.claude/agents/debugger.md`
-3. Create/update settings: copy hook JSON to `.claude/settings.json`
-4. Restart Claude Code for changes to take effect
+Each skill works independently:
 
-### Verification
+**prompt-optimizer alone:**
+- Great for any complex task
+- No dependency on other skills
 
-- Ask "What subagents are available?" — should list debugger
-- Edit a file — test hook should fire
-```
+**planning-with-files alone:**
+- Great for extended work
+- Use whenever context management matters
 
-### What It Does NOT Do
+**agent-architect alone:**
+- Great for Claude Code configuration
+- Enhanced when planning files exist
 
-- Clarify task objectives
-- Surface assumptions about requirements
-- Propose implementation approaches
-- Plan task execution
-
----
-
-## Using Both Skills Together
-
-For complex new projects, you might use both:
-
-1. **First**: Run prompt-optimizer to understand and align on the task
-   ```
-   /workflow-optimizer:optimize Build a real-time chat feature
-   ```
-
-2. **Then**: If the task warrants it, run config-advisor for setup
-   ```
-   /workflow-optimizer:config-advisor real-time feature development
-   ```
-
-3. **Finally**: Enter Plan Mode for detailed implementation planning
-
-The skills chain naturally—prompt-optimizer will mention when configuration might help.
+**All three together:**
+- Comprehensive project setup
+- Each step informs the next
+- Most powerful for complex, multi-phase projects
 
 ---
 
 ## Installation
 
-### Option 1: As a Plugin (Recommended for Sharing)
+### Option 1: Plugin (Recommended)
+
+**From Git repository:**
+```bash
+claude /plugin install https://github.com/your-username/workflow-optimizer-plugin
+```
 
 **Local testing:**
 ```bash
-claude --plugin-dir /path/to/prompt-optimizer-plugin
+claude --plugin-dir /path/to/workflow-optimizer-plugin
 ```
 
-**From a Git repository:**
+### Option 2: Personal Skills
+
+Copy skills to your personal directory:
 ```bash
-/plugin install https://github.com/your-username/workflow-optimizer-plugin
+cp -r workflow-optimizer-plugin/skills/prompt-optimizer ~/.claude/skills/
+cp -r workflow-optimizer-plugin/skills/planning-with-files ~/.claude/skills/
+cp -r workflow-optimizer-plugin/skills/agent-architect ~/.claude/skills/
 ```
 
-### Option 2: Personal Skills (Just for You)
+### Option 3: Project Skills
 
-Copy both skill folders to your personal skills directory:
+Copy to project for team sharing:
 ```bash
-cp -r prompt-optimizer-plugin/skills/prompt-optimizer ~/.claude/skills/
-cp -r prompt-optimizer-plugin/skills/claude-config-advisor ~/.claude/skills/
-```
-
-Restart Claude Code.
-
-### Option 3: Project Skills (Share with Team)
-
-Copy to your project's `.claude` directory:
-```bash
-cp -r prompt-optimizer-plugin/skills/prompt-optimizer .claude/skills/
-cp -r prompt-optimizer-plugin/skills/claude-config-advisor .claude/skills/
+cp -r workflow-optimizer-plugin/skills/* .claude/skills/
 ```
 
 Commit to version control.
@@ -300,58 +251,114 @@ workflow-optimizer-plugin/
 │   └── plugin.json
 ├── skills/
 │   ├── prompt-optimizer/
-│   │   ├── SKILL.md              # Core prompt optimization skill
-│   │   └── COMPLEXITY-GUIDE.md   # When to use full analysis
-│   └── claude-config-advisor/
-│       ├── SKILL.md              # Core configuration skill
-│       ├── CONFIG-TEMPLATES.md   # Complete configuration templates
-│       └── QUICK-REFERENCE.md    # Essential syntax reference
+│   │   ├── SKILL.md
+│   │   └── COMPLEXITY-GUIDE.md
+│   ├── planning-with-files/
+│   │   ├── SKILL.md
+│   │   ├── reference.md
+│   │   ├── examples.md
+│   │   └── templates/
+│   └── agent-architect/
+│       ├── SKILL.md
+│       ├── references/
+│       │   ├── SKILLS.md
+│       │   ├── SUBAGENTS.md
+│       │   ├── HOOKS.md
+│       │   ├── MEMORY.md
+│       │   ├── SETTINGS.md
+│       │   └── MCP.md
+│       └── templates/
+│           ├── agents/
+│           │   ├── README.md
+│           │   ├── development/
+│           │   │   ├── debugger.md
+│           │   │   ├── test-runner.md
+│           │   │   └── implementer.md
+│           │   ├── review/
+│           │   │   ├── code-reviewer.md
+│           │   │   └── security-auditor.md
+│           │   ├── research/
+│           │   │   └── researcher.md
+│           │   ├── non-coding/
+│           │   │   ├── documentation-writer.md
+│           │   │   ├── project-manager.md
+│           │   │   └── technical-writer.md
+│           │   └── orchestration/
+│           │       └── patterns.md
+│           ├── CLAUDE-TEMPLATES.md
+│           └── HOOK-TEMPLATES.md
 ├── commands/
-│   ├── optimize.md               # /workflow-optimizer:optimize
-│   └── config-advisor.md         # /workflow-optimizer:config-advisor
+│   ├── optimize.md
+│   ├── plan-files.md
+│   └── architect.md
 ├── README.md
-└── IMPLEMENTATION-PLAN.md        # Design documentation
+├── PHILOSOPHY.md
+├── CHANGELOG.md
+└── CLAUDE.md
 ```
 
 ---
 
-## Customization
+## Example: Full Workflow
 
-### Modify prompt-optimizer
+**Task:** "Build a real-time chat feature for our app"
 
-Edit `skills/prompt-optimizer/SKILL.md` to:
-- Adjust output format
-- Add domain-specific considerations
-- Change complexity thresholds
+### Step 1: prompt-optimizer
+```
+/workflow-optimizer:optimize Build real-time chat feature
+```
+Output: Aligned on objectives, identified WebSocket vs SSE decision, noted authentication integration.
 
-### Modify claude-config-advisor
+### Step 2: planning-with-files
+```
+/workflow-optimizer:plan-files
+```
+Creates:
+- `task_plan.md` with phases: Research → Design → Implement → Test
+- `findings.md` for discoveries
+- `progress.md` for tracking
 
-Edit `skills/claude-config-advisor/CONFIG-TEMPLATES.md` to:
-- Add company-specific subagent templates
-- Add team hooks and conventions
-- Include standard CLAUDE.md content for your projects
+### Step 3: agent-architect
+```
+/workflow-optimizer:architect
+```
+Reads task_plan.md, designs:
+- CLAUDE.md with project context and chat-specific notes
+- `researcher.md` subagent for Phase 1
+- `implementer.md` subagent for Phase 3
+- Hooks for auto-formatting
+
+### Step 4: Execute
+Work through phases with persistent context, specialized agents, and automated formatting.
 
 ---
 
 ## Troubleshooting
 
 ### Skills don't activate
+1. Check skills are loaded: "What skills are available?"
+2. Use explicit commands: `/workflow-optimizer:optimize`
+3. Restart Claude Code after installation
 
-1. Check skills are loaded: ask "What skills are available?"
-2. Use explicit commands: `/workflow-optimizer:optimize` or `/workflow-optimizer:config-advisor`
-3. Ensure files are in correct locations
+### Planning files not detected by architect
+1. Ensure files are named exactly: `task_plan.md`, `findings.md`, `progress.md`
+2. Files should be in project root or current directory
+3. architect will note if files found/not found
 
-### prompt-optimizer gives configuration advice
+### Configuration syntax errors
+1. agent-architect reads reference files before recommending
+2. Check `skills/agent-architect/references/` for correct syntax
+3. Templates in `templates/` are validated
 
-The skill should NOT do this. If it does, check that SKILL.md doesn't contain configuration content (it was refactored to remove this).
+---
 
-### config-advisor clarifies task objectives
+## Contributing
 
-The skill should NOT do this. If it does, check that SKILL.md is the correct version that focuses only on configuration.
-
-### Configuration syntax is wrong
-
-Ensure CONFIG-TEMPLATES.md and QUICK-REFERENCE.md are present. The config-advisor skill must read these before making recommendations.
+Contributions welcome! Areas of interest:
+- Additional templates for specific workflows
+- Enhanced planning file patterns
+- MCP server integrations
+- Domain-specific variations
 
 ---
 

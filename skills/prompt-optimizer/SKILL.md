@@ -271,20 +271,38 @@ I'll locate the button component and update its color styling from blue to green
 
 Once the user confirms alignment:
 
-1. If detailed planning is needed → Recommend entering Plan Mode (Shift+Tab) for step-by-step planning
-2. If the approach is clear → Begin execution
-3. If questions remain → Wait for answers before proceeding
+1. **For complex, multi-step tasks** → Recommend `planning-with-files` to establish persistent context (task_plan.md, findings.md, progress.md). This prevents context loss during extended work.
+
+2. **For detailed implementation planning** → Recommend Plan Mode (Shift+Tab) for step-by-step planning.
+
+3. **If the approach is clear** → Begin execution directly.
+
+4. **If questions remain** → Wait for answers before proceeding.
 
 The goal is to reach confident execution as quickly as possible while avoiding costly misalignment.
 
+## Integration with Workflow
+
+This skill is part of the workflow-optimizer plugin. For complex projects, the recommended flow is:
+
+1. **prompt-optimizer** (this skill) — Clarify objectives and align
+2. **planning-with-files** — Establish persistent context for extended work
+3. **agent-architect** — Design CLAUDE.md and agent architecture based on context
+
+Each skill works independently, but they chain naturally for comprehensive project setup.
+
 ## Escalation Note
 
-If during your analysis you identify that this task would benefit from specialized tooling or workflow optimization (e.g., complex debugging that would benefit from isolated context, repetitive patterns that could be automated), you may note at the end:
+If during your analysis you identify that this task would benefit from:
+- **Persistent context management** (extended work, many tool calls) → Mention `planning-with-files`
+- **Specialized tooling** (subagents, hooks, automation) → Mention `agent-architect`
 
+Example:
 ```
-**Setup consideration**: This task might benefit from specialized
-workflow configuration. If you'd like setup recommendations, you
-can ask for configuration advice after we align on the approach.
+**Workflow consideration**: This task involves multiple phases and
+extended work. Consider using `planning-with-files` to establish
+persistent context, then `agent-architect` to design specialized
+subagents for each phase.
 ```
 
 This is optional and should only appear when genuinely relevant—not for every task.

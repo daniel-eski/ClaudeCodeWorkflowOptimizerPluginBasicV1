@@ -21,6 +21,10 @@ Please activate the prompt-optimizer skill and run the full analysis process:
 
 Provide structured output following the skill's format.
 
-**Important**: This is about understanding the task, not configuring tools. Do NOT recommend subagents, hooks, CLAUDE.md additions, or other Claude Code configuration. If the task might benefit from configuration optimization, mention that the user can separately ask for configuration advice.
+**Important**: This is about understanding the task, not configuring tools. Do NOT recommend subagents, hooks, CLAUDE.md additions, or other Claude Code configuration.
+
+**Workflow integration**:
+- For complex multi-step tasks, suggest `planning-with-files` to establish persistent context
+- For configuration needs, suggest `agent-architect` after alignment
 
 If the task is simple and doesn't warrant full analysis, note that and proceed directly instead.

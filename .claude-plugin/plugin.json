@@ -1,24 +1,26 @@
 {
   "name": "workflow-optimizer",
-  "description": "Two complementary skills for optimizing Claude Code workflows: (1) prompt-optimizer for clarifying objectives and ensuring alignment before task execution, and (2) claude-config-advisor for recommending optimal Claude Code configuration (subagents, hooks, CLAUDE.md, skills).",
-  "version": "2.0.0",
+  "description": "A complete workflow system for complex projects with three loosely-coupled skills: (1) prompt-optimizer for clarifying objectives, (2) planning-with-files for persistent context management using Manus principles, and (3) agent-architect for designing optimal Claude Code configuration based on established context.",
+  "version": "3.0.0",
   "author": {
-    "name": "Claude Code Workflow Optimization"
+    "name": "Workflow Optimizer Contributors"
   },
   "repository": {
     "type": "git",
-    "url": ""
+    "url": "https://github.com/daniel-eski/ClaudeCodeWorkflowOptimizerPluginBasicV1"
   },
   "license": "MIT",
   "keywords": [
+    "workflow",
     "optimization",
     "planning",
-    "workflow",
-    "configuration",
+    "context-management",
+    "manus",
+    "agent-architecture",
     "subagents",
     "hooks",
-    "productivity",
-    "prompt-engineering"
+    "skills",
+    "productivity"
   ],
   "claude-code": {
     "minVersion": "1.0.30"
